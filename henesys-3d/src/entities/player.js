@@ -114,23 +114,26 @@ export class Player {
     // facing: shortest-angle ease
     let dyaw = this.targetYaw - this.yaw;
     dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
-    this.yaw += dyaw * (1 - Math.exp(-14 * dt));
+    const turnStep = dyaw * (1 - Math.exp(-14 * dt));
+    this.yaw += turnStep;
+    this.turnRate = dt > 0 ? turnStep / dt : 0;
     this.object3d.rotation.y = this.yaw;
 
     // vertical
     const floor = groundHeight(map.heightFns, this.position.x, this.position.z);
-    if (input.pressed('jump') && this.onGround && !this.dead) { this.vy = JUMP_VELOCITY; this.onGround = false; this.onJump?.(); }
+    if (input.pressed('jump') && this.onGround && !this.dead) { this.vy = JUMP_VELOCITY; this.onGround = false; this.onJump?.(); this.model.jump?.(); }
     this.vy -= GRAVITY * dt;
     this.position.y += this.vy * dt;
     if (this.position.y <= floor) {
       // step up small ledges, land on everything else
+      if (!this.onGround && this.vy < -2) this.model.land?.(-this.vy);
       this.position.y = floor; this.vy = 0; this.onGround = true;
     } else if (this.position.y - floor > 0.05) {
       this.onGround = false;
     }
 
     this.anim = !this.onGround ? 'jump' : this.speed > 0.15 ? (this.backward ? 'back' : 'walk') : 'idle';
-    this.model.animate(this.anim, dt, t, this.speed * this.speedMod);
+    this.model.animate(this.anim, dt, t, this.speed * this.speedMod, this.turnRate ?? 0);
   }
 
   /** occluders: big meshes (trees, houses) the camera should not hide behind. */

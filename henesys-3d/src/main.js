@@ -139,11 +139,11 @@ const RED_HEAL = 50, BLUE_HEAL = 100;
 function drinkPotions() {
   const ch = game.character;
   if (input.pressed('red')) {
-    if (ch.potions.red > 0 && ch.hp < ch.maxHp) { ch.potions.red--; ch.hp = Math.min(ch.maxHp, ch.hp + RED_HEAL); sfx('potion'); fx.text(player.position, 2.2, `+${RED_HEAL} HP`, 'gain'); }
+    if (ch.potions.red > 0 && ch.hp < ch.maxHp) { ch.potions.red--; player.model.use?.(); ch.hp = Math.min(ch.maxHp, ch.hp + RED_HEAL); sfx('potion'); fx.text(player.position, 2.2, `+${RED_HEAL} HP`, 'gain'); }
     else if (ch.potions.red === 0) hud.toast('No Red Potions left. Monsters drop them.', 2000);
   }
   if (input.pressed('blue')) {
-    if (ch.potions.blue > 0 && ch.mp < ch.maxMp) { ch.potions.blue--; ch.mp = Math.min(ch.maxMp, ch.mp + BLUE_HEAL); sfx('potion'); fx.text(player.position, 2.2, `+${BLUE_HEAL} MP`, 'gain'); }
+    if (ch.potions.blue > 0 && ch.mp < ch.maxMp) { ch.potions.blue--; player.model.use?.(); ch.mp = Math.min(ch.maxMp, ch.mp + BLUE_HEAL); sfx('potion'); fx.text(player.position, 2.2, `+${BLUE_HEAL} MP`, 'gain'); }
     else if (ch.potions.blue === 0) hud.toast('No Blue Potions left. Monsters drop them.', 2000);
   }
 }
@@ -198,7 +198,7 @@ function handleTap() {
   raycaster.setFromCamera(ndc, engine.camera);
   const hit = raycaster.intersectObjects(map.npcs.map(n => n.hitbox), false)[0];
   const npc = hit?.object.userData.npc;
-  if (npc && npc.position.distanceTo(player.position) < TALK_RANGE + 2) npc.onTap();
+  if (npc && npc.position.distanceTo(player.position) < TALK_RANGE + 2) { player.model.interact?.(); npc.onTap(); }
 }
 
 function checkPortals() {

@@ -217,14 +217,39 @@ const SKILL_CLIP = {
 // target play length (s) for one-shots, so attacks stay snappy
 const ONE_SHOT_LEN = { attack: 0.45, skill: 0.6, hit: 0.35, cheer: 1.4 };
 
+// Game feel on top of the clips (see .claude/skills/game-feel):
+//  - walk and run play together, weighted by speed and kept in step
+//  - attacks hold a short wind-up, then strike fast with a stretch and a lean
+//  - jumps stretch on take-off and squash on landing (Jump_Start / Jump_Land)
+//  - the body leans into speed and turns
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const WINDUP = { time: 0.11, part: 0.24 }; // play the first 24% of an attack clip over 0.11 s
+
 function animator(root, job) {
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
   const act = name => (actions[name] ??= mixer.clipAction(lib.clips[name]));
-  let base = null, baseName = '', shot = null, combo = 0, dead = false, currentJob = job;
+  let base = null, baseName = '', shot = null, combo = 0, lastAttack = -9, dead = false, currentJob = job, clock = 0;
+  // walk/run blend: weights are driven by hand, never by fadeIn/fadeOut
+  const walkA = act('Walking_A'), runA = act('Running_A');
+  let locoOn = false, locoW = 0, locoRun = 0;
+  // squash spring (y scale offset), lean angles, strike lean
+  const juice = { sy: 0, sv: 0, lean: 0, tilt: 0, punch: 0 };
+  const baseScale = root.scale.clone(), baseRot = root.rotation.clone();
+  const kick = v => { juice.sv += v * 30; };
 
   function setBase(name, fade = 0.2, timeScale = 1) {
+    if (name === 'loco') {
+      if (!locoOn) {
+        locoOn = true;
+        if (locoW === 0) { walkA.reset().play(); runA.reset().play(); walkA.setEffectiveWeight(0); runA.setEffectiveWeight(0); }
+        if (base) base.fadeOut(fade);
+        base = null; baseName = 'loco';
+      }
+      return;
+    }
     if (baseName === name) { base.timeScale = timeScale; return; }
+    locoOn = false;
     const next = act(name);
     next.reset().setEffectiveWeight(1).fadeIn(fade).play();
     next.timeScale = timeScale;
@@ -232,52 +257,146 @@ function animator(root, job) {
     base = next; baseName = name;
   }
 
-  function oneShot(name, length, fade = 0.12) {
-    if (dead) return;
+  function oneShot(name, length, fade = 0.12, windup = false) {
+    if (dead) return null;
     const a = act(name), clip = lib.clips[name];
     if (shot && shot !== a) shot.fadeOut(fade);
     a.reset().setLoop(THREE.LoopOnce, 1);
     a.clampWhenFinished = true;
-    a.timeScale = clip.duration / length;
+    const strikeLen = Math.max(0.12, length - (windup ? WINDUP.time : 0));
+    a.userData = { endsIn: length, windup: windup ? WINDUP.time : 0, fast: clip.duration * (windup ? 1 - WINDUP.part : 1) / strikeLen, power: 1 };
+    a.timeScale = windup ? clip.duration * WINDUP.part / WINDUP.time : a.userData.fast;
     a.setEffectiveWeight(1).fadeIn(fade).play();
     shot = a;
-    shot.userData = { endsIn: length };
+    return a;
   }
 
   setBase('Idle', 0);
 
   return {
-    animate(state, dt, t, speed = 0) {
+    animate(state, dt, t, speed = 0, turn = 0) {
+      clock += dt;
       if (!dead) {
         if (state === 'jump') setBase('Jump_Idle', 0.15);
         else if (state === 'back') setBase('Walking_Backwards', 0.2, 1.1);
-        else if (state === 'walk') setBase(speed > 0.7 ? 'Running_A' : 'Walking_A', 0.2, speed > 0.7 ? 0.9 + speed * 0.25 : 1.2);
+        else if (state === 'walk') setBase('loco');
         else setBase('Idle', 0.25);
       }
+      // walk/run blend, kept in step so the feet never skip
+      locoW = Math.min(1, Math.max(0, locoW + (locoOn ? dt : -dt) / 0.2));
+      locoRun += (smooth(0.4, 0.85, speed) - locoRun) * (1 - Math.exp(-10 * dt));
+      if (locoW > 0) {
+        const wd = walkA.getClip().duration, rd = runA.getClip().duration;
+        const period = (wd / 1.2) * (1 - locoRun) + (rd / (0.9 + speed * 0.25)) * locoRun;
+        walkA.timeScale = wd / period; runA.timeScale = rd / period;
+        runA.time = (walkA.time / wd) * rd;
+        walkA.setEffectiveWeight(locoW * (1 - locoRun)); runA.setEffectiveWeight(locoW * locoRun);
+      } else if (walkA.isRunning()) { walkA.stop(); runA.stop(); }
+
       if (shot && !dead) {
-        shot.userData.endsIn -= dt;
-        if (shot.userData.endsIn <= 0.1) { shot.fadeOut(0.18); shot = null; }
+        const u = shot.userData;
+        if (u.windup > 0) {
+          u.windup -= dt;
+          if (u.windup <= 0) { shot.timeScale = u.fast; kick(0.13 * u.power); juice.punch = 0.22 * u.power; }
+        }
+        u.endsIn -= dt;
+        if (u.endsIn <= 0.1) { shot.fadeOut(0.18); shot = null; }
       }
       mixer.update(dt);
+
+      // squash and stretch: a damped spring keeps the volume (y up, x and z down)
+      // substeps keep the spring the same at 30 fps and 120 fps
+      for (let n = Math.min(20, Math.ceil(dt / 0.008)), h = dt / n, i = 0; i < n; i++) {
+        juice.sv += (-320 * juice.sy - 14 * juice.sv) * h;
+        juice.sy = Math.max(-0.35, Math.min(0.35, juice.sy + juice.sv * h));
+      }
+      const sy = 1 + juice.sy, sxz = 1 / Math.sqrt(sy);
+      root.scale.set(baseScale.x * sxz, baseScale.y * sy, baseScale.z * sxz);
+      // lean forward with speed and into turns; the strike adds a quick forward dip
+      const ease = 1 - Math.exp(-10 * dt);
+      juice.lean += ((dead ? 0 : speed * 0.12) - juice.lean) * ease;
+      juice.tilt += ((dead ? 0 : Math.max(-0.16, Math.min(0.16, -turn * 0.035 * Math.min(1, speed * 1.5)))) - juice.tilt) * ease;
+      juice.punch *= Math.exp(-9 * dt);
+      root.rotation.set(baseRot.x + juice.lean + juice.punch, baseRot.y, baseRot.z + juice.tilt);
     },
     attack(skillId) {
-      const clip = skillId ? SKILL_CLIP[skillId] : BASIC[currentJob][combo++ % BASIC[currentJob].length];
-      oneShot(clip, skillId ? ONE_SHOT_LEN.skill : ONE_SHOT_LEN.attack);
+      const chain = clock - lastAttack < 0.9 ? combo + 1 : 0;
+      combo = chain; lastAttack = clock;
+      const list = BASIC[currentJob];
+      const clip = skillId ? SKILL_CLIP[skillId] : list[chain % list.length];
+      const a = oneShot(clip, skillId ? ONE_SHOT_LEN.skill : ONE_SHOT_LEN.attack, 0.08, true);
+      // every third hit in a chain is a finisher: bigger stretch and lean
+      if (a) a.userData.power = skillId ? 1.4 : chain % 3 === 2 ? 1.8 : 1;
     },
-    hit() { oneShot(Math.random() < 0.5 ? 'Hit_A' : 'Hit_B', ONE_SHOT_LEN.hit, 0.08); },
-    cheer() { oneShot('Cheer', ONE_SHOT_LEN.cheer, 0.2); },
+    jump() { oneShot('Jump_Start', 0.18, 0.05); kick(0.16); },
+    land(impact = 4) {
+      kick(-Math.min(0.32, 0.05 + impact * 0.03));
+      if (!shot) oneShot('Jump_Land', 0.3, 0.06);
+    },
+    use() { if (!shot) oneShot('Use_Item', 0.55, 0.12); },
+    interact() { if (!shot) oneShot('Interact', 0.6, 0.12); },
+    hit() { oneShot(Math.random() < 0.5 ? 'Hit_A' : 'Hit_B', ONE_SHOT_LEN.hit, 0.08); kick(-0.12); },
+    cheer() { oneShot('Cheer', ONE_SHOT_LEN.cheer, 0.2); kick(0.1); },
     die() {
       if (dead) return;
-      dead = true;
+      dead = true; locoOn = false;
       const a = act('Death_A');
       a.reset().setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.fadeIn(0.15).play();
       if (shot) shot.fadeOut(0.15);
       if (base) base.fadeOut(0.15);
       base = a; baseName = 'Death_A'; shot = null;
     },
-    revive() { dead = false; baseName = ''; mixer.stopAllAction(); base = null; setBase('Idle', 0); },
+    revive() { dead = false; baseName = ''; locoOn = false; locoW = 0; mixer.stopAllAction(); base = null; setBase('Idle', 0); },
     setJob(j) { currentJob = j; },
     get attacking() { return !!shot; },
+    /** True while an attack is in its fast strike phase (after the wind-up). */
+    get striking() { return !!shot && shot.userData.windup <= 0 && shot.userData.fast > 0 && shot.userData.power > 0 && /Attack|Shoot|Throw|Spell/.test(shot.getClip().name); },
+    get power() { return shot?.userData.power ?? 1; },
+  };
+}
+
+// Weapon trail: a fading ribbon from the hand to the blade tip, drawn only
+// during the strike. World space, added to the scene on first use.
+function weaponTrail(holder, root) {
+  const N = 14;
+  const pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const idx = [];
+  for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false; mesh.renderOrder = 5;
+  const samples = []; // { h: Vector3, tip: Vector3, life }
+  const hand = new THREE.Vector3(), chest = new THREE.Vector3();
+  let bone = null, tint = new THREE.Color(0xfff2c0);
+  return {
+    setTint(hex) { tint = new THREE.Color(hex); },
+    update(dt, striking, power) {
+      if (!mesh.parent) { let top = holder; while (top.parent) top = top.parent; if (top !== holder) top.add(mesh); }
+      bone ??= root.getObjectByName('handslotr') ?? root.getObjectByName('handslot.r');
+      for (const s of samples) s.life -= dt / 0.16;
+      while (samples.length && samples[0].life <= 0) samples.shift();
+      if (striking && bone) {
+        bone.getWorldPosition(hand);
+        holder.getWorldPosition(chest); chest.y += 1.0;
+        const dir = hand.clone().sub(chest); dir.y *= 0.4; dir.normalize();
+        samples.push({ h: hand.clone().addScaledVector(dir, 0.15), tip: hand.clone().addScaledVector(dir, 0.75 + 0.2 * (power - 1)), life: 1 });
+        if (samples.length > N) samples.shift();
+      }
+      mesh.visible = samples.length > 1;
+      if (!mesh.visible) return;
+      for (let i = 0; i < N; i++) {
+        const s = samples[Math.max(0, Math.min(samples.length - 1, i - (N - samples.length)))];
+        const k = i - (N - samples.length) < 0 ? 0 : Math.max(0, s.life) * ((i - (N - samples.length) + 1) / samples.length);
+        pos.set([s.h.x, s.h.y, s.h.z, s.tip.x, s.tip.y, s.tip.z], i * 6);
+        const c = 0.9 * k * Math.min(1.4, power);
+        col.set([tint.r * c * 0.5, tint.g * c * 0.5, tint.b * c * 0.5, tint.r * c, tint.g * c, tint.b * c], i * 6);
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    },
   };
 }
 
@@ -292,6 +411,7 @@ export function buildHero(look, job = 'beginner') {
   holder.scale.setScalar(lib.scale);
   let root = assemble(L, job), anim = animator(root, job), glowTier = 0;
   holder.add(root);
+  let trail = job === 'bowman' ? null : weaponTrail(holder, root);
   const model = {
     object3d: holder, height: HEIGHT,
     /** World position of the right hand (weapon slot); returns false if unknown. */
@@ -310,6 +430,7 @@ export function buildHero(look, job = 'beginner') {
         if (!m.userData.glowMat) { m.userData.glowMat = m.material.clone(); m.material = m.userData.glowMat; }
         m.material.emissive?.setHex(GLOW[tier] ?? 0);
       });
+      if (tier) trail?.setTint(new THREE.Color(GLOW[tier]).lerp(new THREE.Color(0xffffff), 0.45).getHex());
     },
     /** Swap the right-hand knife for a throwing star for `secs` (Lucky Seven wind-up). */
     holdStar(secs) {
@@ -326,14 +447,16 @@ export function buildHero(look, job = 'beginner') {
       clearTimeout(bone.userData.starTimer);
       bone.userData.starTimer = setTimeout(() => { star.visible = false; if (knife) knife.visible = true; }, secs * 1000);
     },
-    animate: (...a) => anim.animate(...a),
+    animate(state, dt, t, speed, turn) { anim.animate(state, dt, t, speed, turn); trail?.update(dt, anim.striking, anim.power); },
     attack: id => anim.attack(id), hit: () => anim.hit(), cheer: () => anim.cheer(), die: () => anim.die(), revive: () => anim.revive(),
+    jump: () => anim.jump(), land: impact => anim.land(impact), use: () => anim.use(), interact: () => anim.interact(),
     get attacking() { return anim.attacking; },
     /** Swap outfit and weapon for a new job; the look stays. */
     setWeapon(j) {
       holder.remove(root);
       root = assemble(L, j); anim = animator(root, j);
       holder.add(root);
+      trail?.update(1, false, 1); trail = j === 'bowman' ? null : weaponTrail(holder, root);
       if (glowTier) model.setGlow(glowTier);
     },
   };
