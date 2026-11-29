@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#132018">
+  <title>Wildblade</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/": "./vendor/addons/",
+    "gsap": "./vendor/gsap.module.min.js",
+    "zzfx": "./vendor/zzfx.module.js",
+    "postprocessing": "./vendor/postprocessing.module.min.js"
+  } }</script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <div id="hud" hidden>
+      <div class="top">
+        <div class="hp">
+          <div class="hp-ghost" id="hp-ghost"></div>
+          <div class="hp-fill" id="hp-fill"></div>
+          <span id="hp-text">100</span>
+        </div>
+        <div class="wave" id="wave">Wave 1</div>
+        <div class="score"><span id="score">0</span></div>
+      </div>
+      <div class="gear" id="gear"><span class="chip" id="gear-weapon">Short Sword</span><span class="chip el" id="gear-element">Steel</span></div>
+      <div class="combo" id="combo"><b id="combo-n">0</b><span>combo</span></div>
+      <div class="banner" id="banner"></div>
+    </div>
+
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="buttons" hidden>
+      <button class="btn skill" id="b-skill2" data-act="skill2" hidden><i></i><svg class="cd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="23"/></svg></button>
+      <button class="btn skill" id="b-skill1" data-act="skill1"><i></i><svg class="cd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="23"/></svg></button>
+      <button class="btn roll" id="b-roll" data-act="dash"><span>Roll</span></button>
+      <button class="btn attack" id="b-attack" data-act="attack"><span>Slash</span></button>
+    </div>
+    <div id="damage-layer"></div>
+    <div id="flash"></div>
+
+    <section id="title" class="screen">
+      <h1 id="logo"><span>Wild</span><span>blade</span></h1>
+      <p class="sub">Forge your blade. Choose your element. Hold the clearing.</p>
+      <button class="cta" id="play">Fight</button>
+      <p class="hint">Left thumb moves. Slash, Roll and two powers on the right.<br>Keyboard: WASD, J slash, K roll, U and I powers.</p>
+      <p class="best" id="best"></p>
+    </section>
+
+    <section id="upgrade" class="screen" hidden>
+      <h2>Choose your boon</h2>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section id="over" class="screen" hidden>
+      <h2>You have fallen</h2>
+      <p class="stat" id="over-stat"></p>
+      <button class="cta" id="again">Rise again</button>
+    </section>
+
+    <div id="loading">Into the forest… <span id="load-pct">0%</span></div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
