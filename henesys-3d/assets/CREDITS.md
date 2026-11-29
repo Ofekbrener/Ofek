@@ -14,3 +14,6 @@ Sounds in sfx/:
 - bgm_*.mp3: original music composed for this game by tools/make-music.py (no MapleStory audio).
 
 Rebuild with `cd henesys-3d/tools && npm install && npm run assets`.
+
+Voices in voice/:
+- Every NPC line is spoken by Kokoro-82M (Apache-2.0, https://github.com/hexgrad/kokoro), made by tools/make-voice.py. Free, no account, runs on CPU.

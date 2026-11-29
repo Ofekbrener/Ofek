@@ -1,6 +1,6 @@
 // NPC dialog box in the classic style: name plate, text, Next / choices.
 // showDialog resolves when the player closes it.
-import { sfx } from './audio.js';
+import { sfx, voice, stopVoice } from './audio.js';
 
 let box = null;
 
@@ -16,7 +16,7 @@ function ensure() {
 
 export const dialogOpen = () => !!box && !box.hidden;
 
-export function showDialog({ name, lines, choices }) {
+export function showDialog({ name, npc, lines, choices }) {
   const el = ensure();
   el.querySelector('.dlg-name').textContent = name;
   const text = el.querySelector('.dlg-text'), btns = el.querySelector('.dlg-btns');
@@ -24,7 +24,7 @@ export function showDialog({ name, lines, choices }) {
   sfx('ui_open');
   return new Promise(resolve => {
     let i = 0;
-    const close = () => { el.hidden = true; btns.replaceChildren(); resolve(); };
+    const close = () => { stopVoice(); el.hidden = true; btns.replaceChildren(); resolve(); };
     const button = (label, fn, cls = '') => {
       const b = document.createElement('button');
       b.textContent = label; b.className = cls;
@@ -33,6 +33,7 @@ export function showDialog({ name, lines, choices }) {
     };
     const render = () => {
       text.textContent = lines[i];
+      if (npc) voice(npc, lines[i]);
       btns.replaceChildren();
       const last = i === lines.length - 1;
       if (last && choices?.length) {

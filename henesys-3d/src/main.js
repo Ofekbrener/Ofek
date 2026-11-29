@@ -23,7 +23,7 @@ import { createHud } from './hud.js';
 import { showTitle } from './title.js';
 import { EXP_TABLE } from './config.js';
 import { load, save, clear, loadSettings, saveSettings } from './storage.js';
-import { sfx, configureAudio, loadSamples, ambience, music } from './audio.js';
+import { sfx, configureAudio, loadSamples, loadVoices, ambience, music } from './audio.js';
 import { modifiers, activeBuffs } from './rules/buffs.js';
 import { QUESTS, questStatus, acceptQuest, onMobKilled, completeQuest, availableQuests, activeQuests } from './rules/quests.js';
 import { dialogOpen } from './dialog.js';
@@ -352,7 +352,7 @@ async function loadAssets() {
 async function boot() {
   input.scheme = settings.controls ?? 'free';
   await loadAssets();
-  loadSamples();
+  loadSamples(); loadVoices();
   // A returning player goes straight back in; a new character needs Settings > Reset progress.
   const saved = load();
   const pick = saved ? { continue: true } : await showTitle(app);

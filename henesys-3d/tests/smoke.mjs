@@ -4,6 +4,8 @@ import { serve, launch, sleep, check } from './browser.mjs';
 const shot = process.argv[2] || '/tmp/henesys-smoke.png';
 const server = await serve();
 const { browser, page, errors, touch } = await launch();
+const voiceReqs = [];
+page.on('requestfinished', r => { if (/\/assets\/voice\/.*\.mp3$/.test(r.url())) voiceReqs.push(r.url().split('/').pop()); });
 try {
   await page.goto('http://localhost:8123/');
   await page.waitForSelector('#t-start', { timeout: 15000 });
@@ -106,6 +108,7 @@ try {
   check(await page.isVisible('.dialog'), 'tapping Chief Stan opens his dialog');
   await page.screenshot({ path: shot.replace(/\.png$/, '-dialog.png') });
   while (await page.isVisible('.dialog')) { await page.click('.dlg-btns button.pick'); await sleep(100); }
+  check(voiceReqs.some(f => f.startsWith('stan_')), `Chief Stan speaks his lines (${voiceReqs.join(', ') || 'no voice loaded'})`);
 
   // --- walk into the east-gate portal ---
   await page.evaluate(() => {

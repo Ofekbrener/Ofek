@@ -67,6 +67,6 @@ export class Npc {
 
   onTap() {
     const q = this.quests?.dialog(this.id);
-    return showDialog({ name: this.name, ...(q ?? this.talk()) });
+    return showDialog({ name: this.name, npc: this.id, ...(q ?? this.talk()) });
   }
 }

@@ -1,7 +1,8 @@
 // Sound effects synthesised with Web Audio (no audio files), plus vibration.
 // The AudioContext starts on the first touch, as mobile browsers require.
+import { voiceKey } from './rules/voice.js';
 let ctx = null, master = null;
-const opts = { sound: true, vibration: true, music: true };
+const opts = { sound: true, vibration: true, music: true, voice: true };
 
 export function configureAudio(settings) { Object.assign(opts, settings); }
 
@@ -119,6 +120,37 @@ export function music(name) {
   if (!want) return;
   musicNode = playSample('bgm_' + want, { loop: true });
   musicNode.g.gain.value = 0; musicNode.g.gain.setTargetAtTime(0.32, ctx.currentTime, 0.6);
+}
+
+// NPC voice lines (assets/voice, made by tools/make-voice.py). index.json maps
+// npc id -> { line or line start: file }. A new line cuts off the last one, and
+// music dips to a third while an NPC talks.
+let voiceIndex = null, voiceNode = null;
+const voiceBufs = {};
+export async function loadVoices(base = 'assets/voice/') {
+  try { voiceIndex = await (await fetch(base + 'index.json')).json(); } catch { voiceIndex = {}; }
+}
+export function stopVoice() {
+  if (!voiceNode) return;
+  const n = voiceNode; voiceNode = null;
+  n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => { try { n.src.stop(); } catch { /* ended */ } }, 200);
+  if (musicNode) musicNode.g.gain.setTargetAtTime(0.32, ctx.currentTime, 0.4);
+}
+export async function voice(npc, text, base = 'assets/voice/') {
+  if (!opts.sound || !opts.voice || !ensure() || ctx.state !== 'running') return;
+  const file = voiceKey(voiceIndex, npc, text);
+  stopVoice();
+  if (!file) return;
+  try {
+    voiceBufs[file] ??= fetch(base + file + '.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    const buf = await voiceBufs[file];
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; g.gain.value = 1.6;
+    src.connect(g); g.connect(master); src.start();
+    const node = (voiceNode = { src, g });
+    if (musicNode) musicNode.g.gain.setTargetAtTime(0.1, ctx.currentTime, 0.08);
+    src.onended = () => { if (voiceNode === node) { voiceNode = null; if (musicNode) musicNode.g.gain.setTargetAtTime(0.32, ctx.currentTime, 0.4); } };
+  } catch { delete voiceBufs[file]; }
 }
 
 export function sfx(name) {

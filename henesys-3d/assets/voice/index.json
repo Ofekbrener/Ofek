@@ -1,0 +1,65 @@
+{
+ "stan": {
+  "Welcome to Henesys": "stan_1",
+  "East through the gate lies the Hunting Ground. Snails near the gate, Orange Mushrooms deep inside.": "stan_2",
+  "Tap Attack near a monster to fight. Drink potions when your HP runs low.": "stan_3",
+  "Monsters drop mesos. Rina, by the red house, sells potions and weapon and armor upgrades for them.": "stan_4",
+  "At level 10, pick a job:": "stan_5",
+  "Snails keep eating the flowers by the east gate. Defeat 15 of them, any colour.": "stan_6",
+  "The flowers thank you! So do I.": "stan_7",
+  "Come back when you are done.": "stan_8"
+ },
+ "mia": {
+  "Have you seen the Orange Mushrooms? They look cute until they bump into you!": "mia_1",
+  "I am making a necklace from snail shells. Could you bring me 10?": "mia_2",
+  "They are so shiny! Take these potions.": "mia_3",
+  "Come back when you are done.": "mia_4"
+ },
+ "athena": {
+  "I am Athena Pierce, the Bowman Instructor.": "athena_1",
+  "Bowmen strike from afar with Double Shot and Arrow Blow.": "athena_2",
+  "Do you want to become a Bowman?": "athena_3",
+  "Keep training. The Hunting Ground still has much to teach you.": "athena_4",
+  "You have already chosen your path.": "athena_5",
+  "Come back when you reach level 10.": "athena_6",
+  "Bowmen fletch arrows with dried mushroom caps. Bring me 8 Orange Mushroom Caps.": "athena_7",
+  "Fine caps. Your aim will thank you.": "athena_8",
+  "Come back when you are done.": "athena_9"
+ },
+ "grendel": {
+  "I am Grendel the Really Old. I came from Ellinia to teach magic.": "grendel_1",
+  "Magicians cast Energy Bolt, Magic Claw, Heal and Thunderbolt.": "grendel_2",
+  "Do you want to become a Magician?": "grendel_3",
+  "Keep training. The Hunting Ground still has much to teach you.": "grendel_4",
+  "You have already chosen your path.": "grendel_5",
+  "Come back when you reach level 10.": "grendel_6",
+  "My potions need Green Mushroom Spores from the second hunting ground. Ten will do.": "grendel_7",
+  "Excellent. The brew will be ready by moonrise.": "grendel_8",
+  "Come back when you are done.": "grendel_9"
+ },
+ "darklord": {
+  "Dark Lord. Kerning City sent me.": "darklord_1",
+  "Thieves throw Lucky Seven, strike with Double Stab, and vanish with Dark Sight.": "darklord_2",
+  "Do you want to become a Thief?": "darklord_3",
+  "Keep training. The Hunting Ground still has much to teach you.": "darklord_4",
+  "You have already chosen your path.": "darklord_5",
+  "Come back when you reach level 10.": "darklord_6",
+  "Skeletons walk the ruins past the second hunting ground. Bring me 15 Old Bones. Ask no questions.": "darklord_7",
+  "Good. You were never here.": "darklord_8",
+  "Come back when you are done.": "darklord_9"
+ },
+ "balrog": {
+  "I am Dances with Balrog. I came from Perion to train warriors.": "balrog_1",
+  "Warriors fight up close with Power Strike and Slash Blast.": "balrog_2",
+  "Do you want to become a Warrior?": "balrog_3",
+  "Keep training. The Hunting Ground still has much to teach you.": "balrog_4",
+  "You have already chosen your path.": "balrog_5",
+  "Come back when you reach level 10.": "balrog_6",
+  "The pigs south of town broke the farm fence again. Teach 20 of them a lesson.": "balrog_7",
+  "Ha! That is how a warrior trains.": "balrog_8",
+  "Come back when you are done.": "balrog_9"
+ },
+ "rina": {
+  "Welcome!": "rina_1"
+ }
+}
