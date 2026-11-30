@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0a1c">
+  <title>Starfall Outpost</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/": "./vendor/addons/",
+    "gsap": "./vendor/gsap.module.min.js",
+    "zzfx": "./vendor/zzfx.module.js",
+    "postprocessing": "./vendor/postprocessing.module.min.js"
+  } }</script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <div id="hud" hidden>
+      <div class="top">
+        <div class="stat shield"><i class="ico-shield"></i><span id="lives">20</span></div>
+        <div class="stat credits" id="credits-box"><i class="ico-coin"></i><span id="credits">0</span></div>
+        <div class="stat wave"><span id="wave">Wave 0</span></div>
+      </div>
+      <div class="banner" id="banner"></div>
+      <div class="controls">
+        <button class="speed" id="speed">1×</button>
+        <button class="launch" id="launch"><b>Launch wave</b><small id="next-info"></small></button>
+      </div>
+    </div>
+
+    <div class="sheet" id="build-sheet" hidden>
+      <div class="sheet-head"><b>Build turret</b><button class="x" data-close>✕</button></div>
+      <div class="tower-grid" id="tower-grid"></div>
+    </div>
+
+    <div class="sheet" id="tower-sheet" hidden>
+      <div class="sheet-head"><b id="ts-name">Blaster</b><span class="stars" id="ts-stars"></span><button class="x" data-close>✕</button></div>
+      <p class="ts-stats" id="ts-stats"></p>
+      <div class="ts-modes" id="ts-modes"><button data-mode="first">First</button><button data-mode="strong">Strongest</button><button data-mode="close">Closest</button></div>
+      <div class="ts-actions"><button class="up" id="ts-upgrade">Upgrade</button><button class="sell" id="ts-sell">Sell</button></div>
+    </div>
+
+    <div id="damage-layer"></div>
+    <div id="coin-layer"></div>
+    <div id="flash"></div>
+
+    <section id="title" class="screen">
+      <h1 id="logo"><span>Starfall</span><span>Outpost</span></h1>
+      <p class="sub">Invaders pour through the portal. Build turrets along the canyon and keep the dome alive.</p>
+      <button class="cta" id="play">Deploy</button>
+      <p class="hint">Tap a glowing platform to build. Tap a turret to upgrade it.</p>
+      <p class="best" id="best"></p>
+    </section>
+
+    <section id="over" class="screen" hidden>
+      <h2>Outpost lost</h2>
+      <p class="stat-line" id="over-stat"></p>
+      <button class="cta" id="again">Redeploy</button>
+    </section>
+
+    <div id="loading">Establishing uplink… <span id="load-pct">0%</span></div>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
